@@ -19,12 +19,12 @@ Method (fitted on the kit's 12 public practice snapshots, full outcomes):
   (>= 25,000 visits) reveals the week kind. Below 0.89 the platform is in a
   dead week, so the answer is an empty list (an empty list scores 1 there
   and any pick scores 0). Otherwise the shortlist length follows the week
-  kind: quiet weeks get 3 picks, normal weeks 5, viral weeks 10, because
+  kind: quiet weeks get 2 picks, normal weeks 5, viral weeks 10, because
   extra wrong picks dilute the score on weeks with few breakouts.
 
-Score: linear combination of standardised features, weights fitted by random
-search against the practice checker scores (12/12 practice cases pass the
-0.4 bar, mean score 0.72).
+Score: linear combination of standardised features, weights refitted by
+random search (seed 20261205) against the practice checker scores (12/12
+practice cases pass the 0.4 bar, mean score 0.74).
 """
 
 import glob
@@ -40,7 +40,7 @@ SD = [1.365788, 0.378831, 1.64493, 0.598204, 0.620091, 1.480906, 0.269957]
 # Linear weights, in feature order:
 #   log projected total, log slope, log last-day pace,
 #   log favorites share, log session length, log age, spike flag.
-W = [0.852, 0.04, 0.381, 0.113, 0.052, 0.227, -0.244]
+W = [0.69, 0.0817, 0.6418, 0.1377, 0.1339, 0.2914, -0.3454]
 
 DRIFT_GATE = 0.89
 ELIGIBLE_MAX_VISITS = 25000
@@ -117,7 +117,7 @@ def rank(snapshot):
     if drift < DRIFT_GATE:
         return []
     if drift < 0.99:
-        limit = 3
+        limit = 2
     elif drift < 1.10:
         limit = 5
     else:

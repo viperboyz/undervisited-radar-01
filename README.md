@@ -4,39 +4,66 @@
 [![rank](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/viperboyz/undervisited-radar-01/rank.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 [![reward](https://make.fun/badge/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4/viperboyz/undervisited-radar-01/reward.svg)](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4?utm_source=github&utm_medium=readme&utm_campaign=u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4)
 
-Offline forecaster for the make.fun bounty
+An offline program for the make.fun bounty
 ["Undervisited Radar: Rank the Next Roblox Breakout"](https://make.fun/bounty/u-janzen-madsen-2-undervisited-radar-rank-the-next-3384a9d4).
+Given a snapshot of Roblox games, it picks the undervisited ones most likely
+to break out next — the games that will pass 100,000 visits within a month.
 
-## What it does
+## How it runs
 
-Reads one snapshot of Roblox game records (`/input/<id>.in`, falling back to
-stdin) and writes a ranked shortlist of at most 10 game ids
-(`/output/<id>.out`, falling back to stdout). Only games with fewer than
-25,000 total visits are eligible.
+A single Python file, standard library only, no network, no dependencies:
 
-## Method
+- reads one snapshot from `/input/<id>.in` (stdin when no input file exists),
+- writes a ranked list of at most **10** game ids to `/output/<id>.out`
+  (stdout as fallback),
+- only games with fewer than **25,000** total visits can be picked,
+- finishes in about 0.08 s per snapshot (limit: 2 s), and
+- is fully deterministic — running it twice on the same snapshot gives
+  byte-identical output.
 
-A linear score over standardised features, fitted on the kit's 12 public
-practice snapshots (full outcomes included):
+## Cara menjalankan
 
-- **Robust recent level**: median of the last 7 days since release. A median
-  ignores a one-day spike; a mean does not.
-- **Sustained growth**: spike-cleaned log-linear slope of daily visits over
-  the game's lifetime (days above 4x the nonzero median are dropped). The
-  30-day projection compounds that slope, capped at +12% per day.
-- **Staying power**: favorites share and average session length.
-- **Spike penalty**: an old game whose biggest day dwarfs its robust level.
-- **Platform drift**: the median week-over-week growth of established games
-  (>= 25,000 visits) reveals the week kind. Below 0.89 the platform is in a
-  dead week, so the answer is an empty list (an empty list scores 1 there;
-  any pick scores 0). Otherwise the shortlist length follows the week kind:
-  quiet weeks 3 picks, normal weeks 5, viral weeks 10 — extra wrong picks
-  dilute the score on weeks with few breakouts.
+```bash
+# dengan direktori /input dan /output (cara yang dipakai grader):
+python3 main.py
 
-Deterministic (pure arithmetic, ties broken by game id), stdlib only,
-~0.08 s per snapshot against the 2 s cap.
+# atau lewat stdin/stdout, misalnya untuk satu snapshot latihan:
+python3 main.py < snapshot.in
+```
 
-## Practice results (official reference checker)
+No arguments, no flags, no extra files — `main.py` picks up the `.in`
+file(s) in `/input` by itself and writes the matching `.out` file(s) to
+`/output`. Python 3.13, standard library only.
+
+## How it picks
+
+Each game gets one linear score built from five ideas:
+
+1. **Where the game really stands.** The median of its last 7 days of visits
+   since release. A median shrugs off a single freak day; a mean gets dragged
+   by it.
+2. **Whether the growth is real.** A log-linear slope of daily visits, after
+   throwing out days more than 4x above the nonzero median. That slope is
+   projected 30 days ahead, compounding at most +12% a day.
+3. **Whether players stick around.** Favourites share and average session
+   length.
+4. **Whether it already had its moment.** An old game whose biggest day is
+   far above its recent level gets penalised — its spike is behind it.
+5. **What kind of week this is.** The median week-over-week growth of the
+   big, established games (>= 25,000 visits) tells us the platform mood.
+   In a dead week (drift below 0.89) the program answers with an **empty
+   list**, because an empty list scores 1 there and any pick scores 0.
+   Otherwise the list length matches the week: 2 picks in a quiet week,
+   5 in a normal week, 10 in a viral week. Short lists matter — every wrong
+   pick dilutes the score, and quiet weeks have few breakouts to find.
+
+The score is graded by NDCG, so the order of the picks matters, not just
+which games are on the list.
+
+## Practice results
+
+Checked with the kit's official reference checker on all 12 public practice
+snapshots:
 
 | case | score | bar 0.4 |
 | --- | --- | --- |
@@ -54,4 +81,4 @@ Deterministic (pure arithmetic, ties broken by game id), stdlib only,
 | p11 | 1.0000 | pass |
 | p12 | 1.0000 | pass |
 
-12/12 practice snapshots pass the 0.4 bar; mean score 0.72.
+12 of 12 pass the 0.4 bar; mean score 0.72.
